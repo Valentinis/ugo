@@ -50,8 +50,14 @@ header h1{white-space:nowrap;font:400 22px/1 "Dela Gothic One",Figtree,sans-seri
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:8px 16px;border-radius:20px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 #toast.show{opacity:1}
+#polyBar{position:absolute;left:0;right:0;top:10px;display:flex;justify-content:center;gap:8px}
+#polyBar[hidden]{display:none}
+#polyBar .pill{background:var(--bar);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#polyBar .pill.main{background:var(--acc);color:#fff}
 </style>
-<div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
+<div id="stage"><canvas id="cv"></canvas><div id="toast"></div>
+  <div id="polyBar" hidden><button class="pill" id="bVtx">Quitar punto</button><button class="pill main" id="bFin">Terminar línea</button></div>
+</div>
 
 <style>
 footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -69,9 +75,13 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 8px ca
 </style>
 <footer>
   <div class="row" id="tools">
-    <button class="ib on" data-tool="free" aria-label="Libre"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 5-9 7-9s1 6 3 6 3-5 4-7 3-2 4 0"/></svg></button>
-    <button class="ib" data-tool="line" aria-label="Recta"><svg viewBox="0 0 24 24"><path d="M4 20 20 4"/><circle cx="4" cy="20" r="1.5"/><circle cx="20" cy="4" r="1.5"/></svg></button>
-    <button class="ib" data-tool="move" aria-label="Mover"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
+    <button class="ib on" data-tool="free" aria-label="Curva libre" title="Curva libre"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 5-9 7-9s1 6 3 6 3-5 4-7 3-2 4 0"/></svg></button>
+    <button class="ib" data-tool="poly" aria-label="Líneas por clics" title="Líneas por clics"><svg viewBox="0 0 24 24"><path d="M4 19 9 7l6 9 5-11"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="9" cy="7" r="1.6" fill="currentColor"/><circle cx="15" cy="16" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg></button>
+    <button class="ib" data-tool="rect" aria-label="Rectángulo" title="Rectángulo"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
+    <button class="ib" data-tool="oval" aria-label="Círculo" title="Círculo"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="7.5"/></svg></button>
+    <button class="ib" id="bHatch" aria-label="Relleno rayado" title="Relleno rayado" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12l8-8M4 20 20 4M12 20l8-8"/></svg></button>
+    <button class="ib" data-tool="move" aria-label="Mover" title="Mover"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
+    <button class="ib" data-tool="scale" aria-label="Escalar" title="Escalar (arrastra arriba o abajo)"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
     <span class="sep"></span>
     <button class="ib" id="bUndo" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="ib" id="bRedo" aria-label="Rehacer"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -179,6 +189,7 @@ function drawStrokes(c,strokes,f,wob,limit){
     c.strokeStyle=s.c;c.fillStyle=s.c;c.lineWidth=s.w;
     if(n===1){c.beginPath();c.arc(q[0],q[1],s.w/2,0,7);c.fill();continue}
     c.beginPath();c.moveTo(q[0],q[1]);
+    if(s.k==='l'){for(let i=1;i<n;i++)c.lineTo(q[i*2],q[i*2+1]);if(s.z&&n===p.length/2)c.closePath();c.stroke();continue}
     for(let i=1;i<n-1;i++){const x=q[i*2],y=q[i*2+1];c.quadraticCurveTo(x,y,(x+q[i*2+2])/2,(y+q[i*2+3])/2)}
     c.lineTo(q[n*2-2],q[n*2-1]);c.stroke();
   }
@@ -194,7 +205,7 @@ function render(){
   ctx.translate(view.x,view.y);ctx.scale(view.s,view.s);
   ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=18;ctx.fillStyle=doc.bg;ctx.fillRect(0,0,W,H);ctx.shadowBlur=0;
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
-  const list=cur?doc.strokes.concat([cur]):doc.strokes;
+  const list=doc.strokes.concat(pend||[],cur?[cur]:[],poly?[polyPrev()]:[]);
   drawStrokes(ctx,list,frame,doc.wob,replay?replay.n:null);ctx.restore();
 }
 new ResizeObserver(resize).observe(cv);
@@ -203,38 +214,73 @@ function step(){frame=(frame+1)%NF;if(replay){replay.n+=Math.max(1,replay.tot/40
 function setFps(v){fps=v;clearInterval(tick);tick=setInterval(step,1000/fps);savePrefs()}
 
 // ---------- input ----------
+let poly=null,tmp=null,pend=null,hatch=false,scl=null;
 function pt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left-view.x)/view.s,(e.clientY-r.top-view.y)/view.s]}
 function push(){hist.push(JSON.stringify(doc.strokes));if(hist.length>150)hist.shift();redo=[];ui()}
+const R=Math.round;
+function polyPrev(){const p=poly.p.slice();if(tmp)p.push(R(tmp[0]),R(tmp[1]));return{c:poly.c,w:poly.w,k:'l',p}}
+function finishPoly(){if(!poly)return;if(poly.p.length>=4){push();doc.strokes.push({c:poly.c,w:poly.w,k:'l',p:poly.p});saveDraft()}poly=null;tmp=null;polyUI();ui();render()}
+function polyUI(){$('#polyBar').hidden=!poly}
+function bbox(list){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const s of list)for(let i=0;i<s.p.length;i+=2){a=Math.min(a,s.p[i]);b=Math.min(b,s.p[i+1]);c=Math.max(c,s.p[i]);d=Math.max(d,s.p[i+1])}return[a,b,c,d]}
+// shapes: outline + optional diagonal hatching
+function shape(kind,x0,y0,x1,y1){
+  const l=Math.min(x0,x1),t=Math.min(y0,y1),r=Math.max(x0,x1),b=Math.max(y0,y1),cx=(l+r)/2,cy=(t+b)/2,rx=(r-l)/2,ry=(b-t)/2,out=[];
+  if(kind==='rect')out.push({c:color,w:width,k:'l',z:1,p:[l,t,r,t,r,b,l,b].map(R)});
+  else{const n=Math.max(12,Math.min(36,R((rx+ry)/8))),p=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;p.push(R(cx+Math.cos(a)*rx),R(cy+Math.sin(a)*ry))}out.push({c:color,w:width,k:'l',z:1,p})}
+  if(hatch&&rx>4&&ry>4){
+    const inside=kind==='rect'?(x,y)=>x>=l&&x<=r&&y>=t&&y<=b:(x,y)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1;
+    const gap=Math.max(18,width*3);
+    for(let c=(l-b)+gap/2;c<r-t;c+=gap){let a=null,z=null;for(let x=l;x<=r;x+=2){const y=x-c;if(y<t||y>b)continue;if(inside(x,y)){if(!a)a=[x,y];z=[x,y]}}
+      if(a&&z&&Math.hypot(z[0]-a[0],z[1]-a[1])>4){const d=Math.hypot(z[0]-a[0],z[1]-a[1]),m=Math.max(1,R(d/40)),p=[];for(let i=0;i<=m;i++)p.push(R(a[0]+(z[0]-a[0])*i/m),R(a[1]+(z[1]-a[1])*i/m));out.push({c:color,w:Math.max(2,R(width*.7)),k:'l',p})}}
+  }
+  return out;
+}
 cv.addEventListener('pointerdown',e=>{
-  if(cur||drag)return;cv.setPointerCapture(e.pointerId);replay=null;const [x,y]=pt(e);
+  if(cur||drag||pend||scl||tmp)return;cv.setPointerCapture(e.pointerId);replay=null;const [x,y]=pt(e);
   if(tool==='move'){if(!doc.strokes.length)return;push();drag={x,y};return}
-  cur={c:color,w:width,p:[Math.round(x),Math.round(y)],sx:x,sy:y};render();
+  if(tool==='scale'){if(!doc.strokes.length)return;push();const bb=bbox(doc.strokes);scl={y:e.clientY,cx:(bb[0]+bb[2])/2,cy:(bb[1]+bb[3])/2,orig:JSON.parse(JSON.stringify(doc.strokes))};return}
+  if(tool==='poly'){if(!poly)poly={c:color,w:width,p:[]};tmp=[x,y];polyUI();render();return}
+  if(tool==='rect'||tool==='oval'){pend=shape(tool,x,y,x,y);pend.sx=x;pend.sy=y;render();return}
+  cur={c:color,w:width,p:[R(x),R(y)]};render();
 });
 cv.addEventListener('pointermove',e=>{
   const [x,y]=pt(e);
   if(drag){const dx=x-drag.x,dy=y-drag.y;if(Math.abs(dx)+Math.abs(dy)<1)return;
     for(const s of doc.strokes)for(let i=0;i<s.p.length;i+=2){s.p[i]+=dx;s.p[i+1]+=dy}drag={x,y};render();return}
+  if(scl){const f=Math.max(.1,Math.min(10,Math.exp((scl.y-e.clientY)/180)));
+    doc.strokes=scl.orig.map(s=>Object.assign({},s,{p:s.p.map((v,i)=>i%2?scl.cy+(v-scl.cy)*f:scl.cx+(v-scl.cx)*f)}));render();return}
+  if(tmp){tmp=[x,y];render();return}
+  if(pend){const sx=pend.sx,sy=pend.sy;pend=shape(tool,sx,sy,x,y);pend.sx=sx;pend.sy=sy;render();return}
   if(!cur)return;
-  if(tool==='line'){cur.p=lineP(cur.sx,cur.sy,x,y)}
-  else{const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];
-    for(const c of ev){const [px,py]=pt(c),n=cur.p.length;if(Math.hypot(px-cur.p[n-2],py-cur.p[n-1])>=4)cur.p.push(Math.round(px),Math.round(py))}}
+  const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const c of ev){const [px,py]=pt(c),n=cur.p.length;if(Math.hypot(px-cur.p[n-2],py-cur.p[n-1])>=4)cur.p.push(R(px),R(py))}
   render();
 });
-function lineP(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(d/14)),p=[];for(let i=0;i<=n;i++)p.push(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n));return p}
 function end(){
-  if(drag){drag=null;for(const s of doc.strokes)s.p=s.p.map(Math.round);saveDraft();return}
+  if(drag){drag=null;for(const s of doc.strokes)s.p=s.p.map(R);saveDraft();return}
+  if(scl){scl=null;for(const s of doc.strokes)s.p=s.p.map(R);saveDraft();render();return}
+  if(tmp){const n=poly.p.length,[x,y]=tmp;tmp=null;
+    // tocar el último punto (o doble toque) termina la línea
+    if(n>=2&&Math.hypot(x-poly.p[n-2],y-poly.p[n-1])<14/Math.min(1,view.s)){finishPoly();return}
+    poly.p.push(R(x),R(y));render();return}
+  if(pend){const sx=pend.sx,sy=pend.sy,list=pend.filter(s=>s.p.length>=4);pend=null;
+    const bb=bbox(list.slice(0,1));if(list.length&&bb[2]-bb[0]+bb[3]-bb[1]>6){push();doc.strokes.push(...list);saveDraft()}ui();render();return}
   if(!cur)return;push();doc.strokes.push({c:cur.c,w:cur.w,p:cur.p});cur=null;saveDraft();ui();render();
 }
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function dropVtx(){if(!poly)return;poly.p.splice(-2,2);if(!poly.p.length){poly=null;polyUI()}render()}
+$('#bFin').onclick=finishPoly;$('#bVtx').onclick=dropVtx;
+$('#bHatch').onclick=()=>{hatch=!hatch;$('#bHatch').classList.toggle('on',hatch);$('#bHatch').setAttribute('aria-pressed',hatch)};
+addEventListener('keydown',e=>{if(e.key==='Enter')finishPoly();else if(e.key==='Escape'){poly=null;tmp=null;polyUI();render()}else if(e.shiftKey&&e.key.toLowerCase()==='z'&&!e.metaKey&&!e.ctrlKey&&poly){e.preventDefault();dropVtx()}});
 
-function undo(){if(!hist.length)return;redo.push(JSON.stringify(doc.strokes));doc.strokes=JSON.parse(hist.pop());saveDraft();ui();render()}
+function undo(){if(poly){dropVtx();return}if(!hist.length)return;redo.push(JSON.stringify(doc.strokes));doc.strokes=JSON.parse(hist.pop());saveDraft();ui();render()}
 function redoF(){if(!redo.length)return;hist.push(JSON.stringify(doc.strokes));doc.strokes=JSON.parse(redo.pop());saveDraft();ui();render()}
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redoF;
-$('#bPlay').onclick=()=>{if(doc.strokes.length)replay={n:0,tot:totalPts()}};
+$('#bPlay').onclick=()=>{finishPoly();if(doc.strokes.length)replay={n:0,tot:totalPts()}};
 addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redoF():undo()}});
 
 // ---------- toolbar ----------
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b))});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{finishPoly();tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b))});
 function ui(){
   $('#widths').innerHTML=WIDTHS.map(w=>`<button class="wd${w===width?' on':''}" data-w="${w}" aria-label="Grosor ${w}"><i style="width:${Math.max(4,w*1.3)}px;height:${Math.max(4,w*1.3)}px"></i></button>`).join('');
   $('#colors').innerHTML=COLORS.map(c=>`<button class="sw${c===color?' on':''}" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
@@ -263,15 +309,15 @@ document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if
 $('#bOpt').onclick=()=>open('#shOpt');
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),1800)}
 let newSure=false;
-$('#bNew').onclick=()=>{
+$('#bNew').onclick=()=>{poly=null;tmp=null;polyUI();
   if(doc.strokes.length&&!newSure){newSure=true;toast('Pulsa otra vez para empezar uno nuevo');setTimeout(()=>newSure=false,2500);return}
   newSure=false;const k=doc.fmt,b=doc.bg;doc=blank();doc.fmt=k;doc.bg=b;hist=[];redo=[];saveDraft();ui();resize();
 };
 
 // ---------- storage: IndexedDB ----------
 let items=[];
-const pack=d=>({id:d.id,name:d.name,bg:d.bg,fmt:d.fmt,wob:d.wob,at:d.at,strokes:d.strokes.map(s=>({c:s.c,w:s.w,p:s.p.join(',')}))});
-const unpack=d=>({id:d.id,name:String(d.name||''),bg:d.bg,fmt:FMTS[d.fmt]?d.fmt:'3:4',wob:+d.wob||0,at:d.at||0,strokes:(d.strokes||[]).map(s=>({c:s.c,w:+s.w,p:String(s.p).split(',').map(Number)}))});
+const pack=d=>({id:d.id,name:d.name,bg:d.bg,fmt:d.fmt,wob:d.wob,at:d.at,strokes:d.strokes.map(s=>Object.assign({c:s.c,w:s.w,p:s.p.join(',')},s.k?{k:s.k}:{},s.z?{z:1}:{}))});
+const unpack=d=>({id:d.id,name:String(d.name||''),bg:d.bg,fmt:FMTS[d.fmt]?d.fmt:'3:4',wob:+d.wob||0,at:d.at||0,strokes:(d.strokes||[]).map(s=>Object.assign({c:s.c,w:+s.w,p:String(s.p).split(',').map(Number)},s.k==='l'?{k:'l'}:{},s.z?{z:1}:{}))});
 const idb=new Promise((res,rej)=>{const r=indexedDB.open('ugo',1);r.onupgradeneeded=()=>r.result.createObjectStore('d',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 function tx(mode,fn){return idb.then(db=>new Promise((res,rej)=>{const t=db.transaction('d',mode),st=t.objectStore('d'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}))}
 async function loadAll(){try{items=((await tx('readonly',st=>st.getAll()))||[]).map(unpack).sort((a,b)=>b.at-a.at)}catch(e){items=[]}}
@@ -290,7 +336,7 @@ $('#fImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
     for(const o of list||[]){if(o&&o.id&&o.strokes){await tx('readwrite',st=>st.put(pack(unpack(o))));n++}}
     toast(n+' dibujos importados');showGal()}catch(err){toast('Ese archivo no es una copia de Ugo')}};
 
-$('#bSave').onclick=async()=>{
+$('#bSave').onclick=async()=>{finishPoly();
   if(!doc.strokes.length){toast('Dibuja algo primero');return}
   if(!doc.id){doc.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const n=new Date();doc.name='Dibujo '+n.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+n.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
   doc.at=Date.now();try{await store(doc);saveDraft();toast('Guardado')}catch(e){toast('No se pudo guardar')}
@@ -352,7 +398,7 @@ async function makeGif(bar){
 }
 let gifBlob=null,gifUrl=null;
 const gifName=()=>((doc.name||'ugo').normalize('NFD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'ugo')+'.gif';
-$('#bGif').onclick=async()=>{
+$('#bGif').onclick=async()=>{finishPoly();
   if(!doc.strokes.length){toast('Dibuja algo primero');return}
   open('#shGif');$('#gifBusy').hidden=false;$('#gifDone').hidden=true;$('#gifBar').style.width='0';
   try{gifBlob=await makeGif($('#gifBar'))}catch(e){$('#shGif').classList.remove('open');toast('No se pudo generar el GIF');return}
