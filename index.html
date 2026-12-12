@@ -85,13 +85,15 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 8px ca
 <footer id="fDraw">
   <div class="row">
     <button class="ib on" data-tool="free" aria-label="Curva libre" title="Curva libre"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 5-9 7-9s1 6 3 6 3-5 4-7 3-2 4 0"/></svg></button>
+    <button class="ib" data-tool="freel" aria-label="Trazo libre a líneas" title="Trazo libre que se convierte en líneas"><svg viewBox="0 0 24 24"><path d="M3 18 7 8l4 7 3-9 3 8 4-6"/></svg></button>
     <button class="ib" data-tool="poly" aria-label="Líneas por clics" title="Líneas por clics"><svg viewBox="0 0 24 24"><path d="M4 19 9 7l6 9 5-11"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="9" cy="7" r="1.6" fill="currentColor"/><circle cx="15" cy="16" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/></svg></button>
     <button class="ib" data-tool="rect" aria-label="Rectángulo" title="Rectángulo"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
     <button class="ib" data-tool="oval" aria-label="Círculo" title="Círculo"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="7.5"/></svg></button>
     <button class="ib" id="bHatch" aria-label="Relleno rayado" title="Relleno rayado" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12l8-8M4 20 20 4M12 20l8-8"/></svg></button>
     <button class="ib" data-tool="move" aria-label="Mover" title="Mover"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
     <button class="ib" data-tool="scale" aria-label="Escalar" title="Escalar (arrastra arriba o abajo)"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
-    <button class="ib" data-tool="erase" aria-label="Borrar líneas" title="Borrar líneas (pasa por encima)"><svg viewBox="0 0 24 24"><path d="M8 20h12M4 15l9-11 7 6-8 10H8z"/><path d="M8.5 9.5l6.5 5.5"/></svg></button>
+    <button class="ib" data-tool="erase" aria-label="Borrar líneas enteras" title="Borrar líneas enteras (pasa por encima)"><svg viewBox="0 0 24 24"><path d="M8 20h12M4 15l9-11 7 6-8 10H8z"/><path d="M8.5 9.5l6.5 5.5"/></svg></button>
+    <button class="ib" data-tool="cut" aria-label="Goma: borra un trozo" title="Goma: borra solo un trozo del trazo"><svg viewBox="0 0 24 24"><path d="M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4.5" stroke-dasharray="2.5 2"/></svg></button>
     <span class="sep"></span>
     <button class="ib bU" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="ib bR" aria-label="Rehacer"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -351,6 +353,7 @@ function render(){
   }
   const list=doc.strokes.concat(pend||[],cur?[cur]:[],poly?[polyPrev()]:[]);
   drawStrokes(ctx,list,frame,colorMode?0:doc.wob,replay?replay.n:null);ctx.restore();
+  if(er&&er.cut){ctx.beginPath();ctx.arc(er.x,er.y,cutR()/Math.min(1,view.s)*.6,0,7);ctx.lineWidth=1.5/view.s;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.setLineDash([4/view.s,3/view.s]);ctx.stroke();ctx.setLineDash([])}
 }
 new ResizeObserver(resize).observe(cv);
 let tick=setInterval(step,1000/fps);
@@ -389,7 +392,7 @@ function shape(kind,x0,y0,x1,y1){
 cv.addEventListener('pointerdown',e=>{
   if(colorMode){paintDown(e);return}
   if(cur||drag||pend||scl||tmp||er)return;cap(e);replay=null;const [x,y]=pt(e);
-  if(tool==='erase'){push();er={hit:false};eraseAt(x,y);return}
+  if(tool==='erase'||tool==='cut'){push();er={hit:false,cut:tool==='cut',x,y};tool==='cut'?cutAt(x,y):eraseAt(x,y);req();return}
   if(tool==='move'){if(!doc.strokes.length&&!hasPaint)return;push();drag={x,y,x0:x,y0:y};moveOff={dx:0,dy:0};return}
   if(tool==='scale'){if(!doc.strokes.length&&!hasPaint)return;push();const [W,H]=size(),bb=doc.strokes.length?bbox(doc.strokes):[0,0,W,H];scl={y:e.clientY,cx:(bb[0]+bb[2])/2,cy:(bb[1]+bb[3])/2,orig:JSON.parse(JSON.stringify(doc.strokes)),f:1};return}
   if(tool==='poly'){if(!poly)poly={c:color,w:width,p:[]};tmp=[x,y];polyUI();render();return}
@@ -403,7 +406,8 @@ cv.addEventListener('pointermove',e=>{
     for(const s of doc.strokes)for(let i=0;i<s.p.length;i+=2){s.p[i]+=dx;s.p[i+1]+=dy}drag.x=x;drag.y=y;moveOff={dx:x-drag.x0,dy:y-drag.y0};req();return}
   if(scl){const f=Math.max(.1,Math.min(10,Math.exp((scl.y-e.clientY)/180)));scl.f=f;
     doc.strokes=scl.orig.map(s=>Object.assign({},s,{p:s.p.map((v,i)=>i%2?scl.cy+(v-scl.cy)*f:scl.cx+(v-scl.cx)*f)}));req();return}
-  if(er){eraseAt(x,y);return}
+  if(er){const d=Math.hypot(x-er.x,y-er.y),st=Math.max(1,cutR()/2),n=Math.ceil(d/st);
+    for(let i=1;i<=n;i++){const k=i/n,ax=er.x+(x-er.x)*k,ay=er.y+(y-er.y)*k;er.cut?cutAt(ax,ay):eraseAt(ax,ay)}er.x=x;er.y=y;req();return}
   if(tmp){tmp=[x,y];req();return}
   if(pend){const sx=pend.sx,sy=pend.sy;pend=shape(tool,sx,sy,x,y);pend.sx=sx;pend.sy=sy;req();return}
   if(!cur)return;
@@ -421,6 +425,37 @@ function eraseAt(x,y){
     if(s.z&&segD(x,y,p[p.length-2],p[p.length-1],p[0],p[1])<r)return false;return true});
   if(doc.strokes.length!==n0){er.hit=true;req()}
 }
+// partial eraser: cuts away only what is under the circle, splitting the line
+const cutR=()=>6+width*1.5;
+function cutStroke(s,cx,cy,r){
+  const p=s.p.slice();if(s.z&&p.length>=6)p.push(p[0],p[1]);
+  const n=p.length/2,ins=(x,y)=>Math.hypot(x-cx,y-cy)<r+s.w/2;
+  if(n===1)return ins(p[0],p[1])?null:[s];
+  const rr=r+s.w/2,out=[];let cur=[],ch=false;
+  if(ins(p[0],p[1]))ch=true;else cur.push(p[0],p[1]);
+  for(let i=0;i<n-1;i++){const ax=p[i*2],ay=p[i*2+1],bx=p[i*2+2],by=p[i*2+3],dx=bx-ax,dy=by-ay,fx=ax-cx,fy=ay-cy;
+    const a=dx*dx+dy*dy,b=2*(dx*fx+dy*fy),c=fx*fx+fy*fy-rr*rr,disc=b*b-4*a*c;
+    if(!a||disc<=0){cur.push(bx,by);continue}
+    const sq=Math.sqrt(disc),t0=(-b-sq)/(2*a),t1=(-b+sq)/(2*a);
+    if(t1<=0||t0>=1){cur.push(bx,by);continue}
+    ch=true;if(t0>0)cur.push(ax+dx*t0,ay+dy*t0);
+    if(cur.length>=4)out.push(cur);cur=[];
+    if(t1<1)cur.push(ax+dx*t1,ay+dy*t1,bx,by);
+  }
+  if(cur.length>=4)out.push(cur);
+  if(!ch)return[s];
+  // a closed shape cut open: the last piece and the first one are really one
+  if(s.z&&out.length>=2&&!ins(p[0],p[1])){const l=out.pop();out[0]=l.slice(0,-2).concat(out[0])}
+  return out.map(q=>Object.assign({c:s.c,w:s.w,p:q.map(R)},s.k?{k:s.k}:{}));
+}
+function cutAt(x,y){const r=cutR()/Math.min(1,view.s)*.6;let hit=false;const out=[];
+  for(const s of doc.strokes){const res=cutStroke(s,x,y,r);if(!res||res.length!==1||res[0]!==s)hit=true;if(res)out.push(...res)}
+  if(hit){doc.strokes=out;er.hit=true}}
+// freehand that turns into straight lines (Ramer-Douglas-Peucker)
+function rdp(p,eps){const n=p.length/2;if(n<3)return p.slice();const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const st=[[0,n-1]];
+  while(st.length){const [a,b]=st.pop();let md=0,mi=-1;for(let i=a+1;i<b;i++){const d=segD(p[i*2],p[i*2+1],p[a*2],p[a*2+1],p[b*2],p[b*2+1]);if(d>md){md=d;mi=i}}
+    if(md>eps){keep[mi]=1;st.push([a,mi],[mi,b])}}
+  const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[i*2],p[i*2+1]);return o}
 function bakePaint(fn){if(!hasPaint)return;const c=paintCopy();pctx.setTransform(1,0,0,1,0,0);pctx.clearRect(0,0,paint.width,paint.height);fn(pctx,c);pctx.setTransform(1,0,0,1,0,0);afterPaint()}
 function end(e){
   if(colorMode){paintUp(e);return}
@@ -434,7 +469,9 @@ function end(e){
     poly.p.push(R(x),R(y));render();return}
   if(pend){const list=pend.filter(s=>s.p.length>=4);pend=null;
     const bb=bbox(list.slice(0,1));if(list.length&&bb[2]-bb[0]+bb[3]-bb[1]>6){push();doc.strokes.push(...list);saveDraft();warpDirty()}ui();render();return}
-  if(!cur)return;push();doc.strokes.push({c:cur.c,w:cur.w,p:cur.p});cur=null;saveDraft();warpDirty();ui();render();
+  if(!cur)return;push();
+  doc.strokes.push(tool==='freel'?{c:cur.c,w:cur.w,k:'l',p:rdp(cur.p,Math.max(3,cur.w*.6))}:{c:cur.c,w:cur.w,p:cur.p});
+  cur=null;saveDraft();warpDirty();ui();render();
 }
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 
