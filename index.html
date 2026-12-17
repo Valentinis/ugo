@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ugo</title>
+<title>HandyDraw</title>
 <meta name="theme-color" content="#ff6a00">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Ugo">
+<meta name="apple-mobile-web-app-title" content="HandyDraw">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -30,8 +30,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke
 <body>
 <style>
 header{display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;background:var(--bar);border-bottom:1px solid var(--line)}
-@media(max-width:440px){header h1 span{display:none}}
-header h1{white-space:nowrap;font:400 22px/1 "Dela Gothic One",Figtree,sans-serif;margin:0 auto 0 4px;color:var(--acc)}
+@media(max-width:470px){header h1{font-size:17px!important}#bColorT{display:none}#bColor{padding:0 12px}header{gap:2px}header .ib{padding:0 8px}}
+@media(max-width:380px){header h1{font-size:14px!important}}
+header h1{flex:none;white-space:nowrap;font:400 22px/1 "Dela Gothic One",Figtree,sans-serif;margin:0 auto 0 4px;color:var(--acc)}
 .ib{min-width:44px;height:44px;display:grid;place-items:center;border-radius:12px;padding:0 10px;flex:none}
 .ib:active{background:var(--line)}
 .ib.on{background:var(--ink);color:var(--bar)}
@@ -41,7 +42,7 @@ header h1{white-space:nowrap;font:400 22px/1 "Dela Gothic One",Figtree,sans-seri
 .pill.dark{background:var(--ink);color:var(--bar)}
 </style>
 <header>
-  <h1><span>ウゴ </span>Ugo</h1>
+  <h1>HandyDraw</h1>
   <button class="ib" id="bGal" aria-label="Galería"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
   <button class="ib" id="bNew" aria-label="Nuevo dibujo"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg></button>
   <button class="ib" id="bSave" aria-label="Guardar"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg></button>
@@ -136,6 +137,11 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 8px ca
 .it{position:relative;border-radius:14px;overflow:hidden;background:var(--line)}
 .it img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 .it .n{font-size:13px;font-weight:700;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .fc{position:absolute;top:4px;left:4px;height:32px;padding:0 10px;border-radius:16px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px}
+.it .fc.on{background:var(--acc)}
+.it .fc svg{width:15px;height:15px}
+.fld{width:100%;font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px}
+textarea.fld{min-height:110px;font:13px ui-monospace,monospace}
 .it .del{position:absolute;top:4px;right:4px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
 .it .del.sure{background:#e6261f;width:auto;padding:0 10px;border-radius:18px;font-size:13px;font-weight:800}
 .it .del svg{width:18px;height:18px}
@@ -158,6 +164,15 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 8px ca
 .pick{position:relative;overflow:hidden}
 .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .tl{background:none;font-weight:700;color:var(--acc);height:32px}
+.sk{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sk img{width:56px;height:56px;object-fit:contain;border-radius:8px;background:var(--line)}
+.sk .n{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qty{display:flex;align-items:center;gap:2px}
+.qty button{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);font-weight:800;font-size:18px}
+.qty b{min-width:2em;text-align:center}
+#stkPages{display:flex;gap:10px;overflow-x:auto;padding:4px 0 8px}
+#stkPages canvas{flex:none;height:300px;width:auto;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.steps{font-size:14px;color:var(--mut);margin:10px 0 0;padding-left:20px}
 </style>
 <div class="sheet" id="shOpt"><div class="card">
   <h2>Opciones <button class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
@@ -169,12 +184,14 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 8px ca
   <label class="chk"><input type="checkbox" id="gRp"> Mostrar el dibujo trazándose</label>
   <h3>Color</h3>
   <div class="btns" style="justify-content:flex-start"><button class="pill" id="bClrP">Quitar todo el color</button></div>
+  <h3>Nube para Flama Cut</h3>
+  <div id="cloudBox"></div>
 </div></div>
 
 <div class="sheet" id="shGal"><div class="card">
   <h2>Galería <button class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
   <p class="hint" style="text-align:left;margin:0 0 12px">Guardados en este dispositivo. Haz una copia de vez en cuando por si borras los datos del navegador.</p>
-  <div class="btns" style="justify-content:flex-start;margin-bottom:14px"><button class="pill" id="bExp">Exportar copia</button><button class="pill" id="bImp">Importar copia</button><input type="file" id="fImp" accept=".json,application/json" hidden></div>
+  <div class="btns" style="justify-content:flex-start;margin-bottom:14px"><button class="pill main" id="bStk">Hoja de pegatinas</button><button class="pill" id="bExp">Exportar copia</button><button class="pill" id="bImp">Importar copia</button><input type="file" id="fImp" accept=".json,application/json" hidden></div>
   <div class="grid" id="gal"></div>
 </div></div>
 
@@ -186,6 +203,28 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 8px ca
     <div class="btns"><button class="pill main" id="bShare">Compartir / Guardar en Fotos</button><button class="pill" id="bDl">Descargar</button></div>
     <p class="hint">También puedes mantener pulsada la imagen para guardarla.</p>
   </div>
+</div></div>
+
+<div class="sheet" id="shStk"><div class="card">
+  <h2>Hoja de pegatinas <button class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <p class="hint" style="text-align:left;margin:0 0 8px">A4 a 300 ppp para Silhouette Studio. Las pegatinas siguen la silueta del dibujo con un borde blanco; el color de fondo del lienzo no se imprime.</p>
+  <div id="stkList"></div>
+  <div class="sls" style="margin-top:8px">
+    <label class="sl">Ancho <input type="range" id="sW" min="15" max="150" step="1"> <b id="sWV"></b></label>
+    <label class="sl">Borde <input type="range" id="sB" min="1" max="8" step="0.5"> <b id="sBV"></b></label>
+    <label class="sl">Separación <input type="range" id="sG" min="1" max="10" step="0.5"> <b id="sGV"></b></label>
+    <label class="sl">Margen <input type="range" id="sM" min="10" max="35" step="1"> <b id="sMV"></b></label>
+    <label class="sl" style="grid-column:1/-1">Unir piezas sueltas <input type="range" id="sJ" min="0" max="15" step="0.5"> <b id="sJV"></b></label>
+  </div>
+  <h3>Vista previa <span id="stkInfo" style="font-weight:700"></span></h3>
+  <div id="stkPages"></div>
+  <div class="btns" style="justify-content:flex-start"><button class="pill main" id="bStkExp">Exportar PNG</button><button class="pill" id="bStkShare" style="border:2px solid var(--line)">Compartir</button></div>
+  <ol class="steps">
+    <li>En Silhouette Studio, activa las marcas de registro (Configuración de página, Marcas de registro) con hoja A4.</li>
+    <li>Abre el PNG. Si no ocupa la hoja entera, ponle 210 × 297 mm y céntralo en la página.</li>
+    <li>Trazar, Seleccionar área de trazado sobre la hoja, quita el filtro de paso alto y elige "Trazar borde exterior".</li>
+    <li>Imprime y corta. Las pegatinas quedan dentro del margen, fuera de la zona rayada de las marcas.</li>
+  </ol>
 </div></div>
 
 <div class="sheet" id="shCol"><div class="card">
@@ -224,7 +263,7 @@ let doc=blank(),tool='free',color=COLORS[0],width=6,fps=8,frame=0;
 let hist=[],redo=[],cur=null,drag=null,replay=null,gT=false,gR=false;
 let poly=null,tmp=null,pend=null,hatch=false,scl=null,moveOff=null,er=null;
 let colorMode=false,brush='round',pcolor='#ffd400',psize=24,popa=100,myColors=[],penSeen=false,stk=null,colTarget='paint';
-function blank(){return{id:null,name:'',bg:BGS[0],fmt:'3:4',wob:4,strokes:[]}}
+function blank(){return{id:null,name:'',bg:BGS[0],fmt:'3:4',wob:4,strokes:[],sticker:false}}
 function size(){return FMTS[doc.fmt]||FMTS['3:4']}
 
 // ---------- prefs / draft ----------
@@ -625,8 +664,8 @@ $('#bNew').onclick=()=>{
 
 // ---------- gallery ----------
 let items=[];
-const pack=d=>({id:d.id,name:d.name,bg:d.bg,fmt:d.fmt,wob:d.wob,at:d.at,strokes:d.strokes.map(s=>Object.assign({c:s.c,w:s.w,p:s.p.join(',')},s.k?{k:s.k}:{},s.z?{z:1}:{}))});
-const unpack=d=>({id:d.id,name:String(d.name||''),bg:d.bg,fmt:FMTS[d.fmt]?d.fmt:'3:4',wob:+d.wob||0,at:d.at||0,paint:d.paint instanceof Blob?d.paint:null,strokes:(d.strokes||[]).map(s=>Object.assign({c:s.c,w:+s.w,p:String(s.p).split(',').map(Number)},s.k==='l'?{k:'l'}:{},s.z?{z:1}:{}))});
+const pack=d=>({id:d.id,name:d.name,bg:d.bg,fmt:d.fmt,wob:d.wob,at:d.at,sticker:!!d.sticker,strokes:d.strokes.map(s=>Object.assign({c:s.c,w:s.w,p:s.p.join(',')},s.k?{k:s.k}:{},s.z?{z:1}:{}))});
+const unpack=d=>({id:d.id,name:String(d.name||''),bg:d.bg,sticker:!!d.sticker,fmt:FMTS[d.fmt]?d.fmt:'3:4',wob:+d.wob||0,at:d.at||0,paint:d.paint instanceof Blob?d.paint:null,strokes:(d.strokes||[]).map(s=>Object.assign({c:s.c,w:+s.w,p:String(s.p).split(',').map(Number)},s.k==='l'?{k:'l'}:{},s.z?{z:1}:{}))});
 async function loadAll(){try{items=((await tx('d','readonly',st=>st.getAll()))||[]).map(unpack).sort((a,b)=>b.at-a.at)}catch(e){items=[]}}
 const remove=id=>tx('d','readwrite',st=>st.delete(id));
 (async()=>{const old=LS.get('ugo.gallery',null);if(Array.isArray(old)&&old.length){for(const o of old)await tx('d','readwrite',st=>st.put(o));try{localStorage.removeItem('ugo.gallery')}catch(e){}}})();
@@ -634,7 +673,8 @@ const toBlob=()=>new Promise(r=>paint.toBlob(r,'image/png'));
 $('#bSave').onclick=async()=>{finishPoly();
   if(!doc.strokes.length&&!hasPaint){toast('Dibuja algo primero');return}
   if(!doc.id){doc.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const n=new Date();doc.name='Dibujo '+n.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+n.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
-  doc.at=Date.now();try{const rec=pack(doc);rec.paint=hasPaint?await toBlob():null;await tx('d','readwrite',st=>st.put(rec));saveDraft();toast('Guardado')}catch(e){toast('No se pudo guardar')}
+  doc.at=Date.now();let rec;try{rec=pack(doc);rec.paint=hasPaint?await toBlob():null;await tx('d','readwrite',st=>st.put(rec));saveDraft();toast(doc.sticker?'Guardado. Subiendo a Flama Cut…':'Guardado')}catch(e){toast('No se pudo guardar');return}
+  if(doc.sticker){try{await pushSticker(rec);toast('Guardado y actualizado en Flama Cut')}catch(e){toast('Guardado, pero no se pudo subir a Flama Cut')}}
 };
 function thumb(d,bm){
   const [W,H]=FMTS[d.fmt]||FMTS['3:4'],s=200/Math.max(W,H),c=document.createElement('canvas');c.width=R(W*s);c.height=R(H*s);
@@ -644,14 +684,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function showGal(){
   open('#shGal');$('#gal').innerHTML='<p class="empty">Cargando…</p>';await loadAll();
   const bms=await Promise.all(items.map(d=>d.paint?createImageBitmap(d.paint).catch(()=>null):null));
-  $('#gal').innerHTML=items.length?items.map((d,i)=>`<div class="it"><button data-open="${esc(d.id)}" style="display:block;width:100%;text-align:left"><img src="${thumb(d,bms[i])}" alt=""><div class="n">${esc(d.name)}</div></button><button class="del" data-del="${esc(d.id)}" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join(''):'<p class="empty">Aún no has guardado ningún dibujo.</p>';
+  $('#gal').innerHTML=items.length?items.map((d,i)=>`<div class="it"><button class="fc${d.sticker?' on':''}" data-fc="${esc(d.id)}" aria-pressed="${d.sticker}" aria-label="Pegatina para Flama Cut"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Pegatina</button><button data-open="${esc(d.id)}" style="display:block;width:100%;text-align:left"><img src="${thumb(d,bms[i])}" alt=""><div class="n">${esc(d.name)}</div></button><button class="del" data-del="${esc(d.id)}" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join(''):'<p class="empty">Aún no has guardado ningún dibujo.</p>';
 }
 $('#bGal').onclick=showGal;
 $('#gal').addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  const fcb=e.target.closest('[data-fc]');
+  if(fcb){toggleSticker(fcb.dataset.fc,fcb);return}
   if(d){if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='¿Borrar?';return}await remove(d.dataset.del);showGal();return}
   if(o){const it=items.find(x=>x.id===o.dataset.open);if(!it)return;
-    poly=null;tmp=null;polyUI();const pb=it.paint;doc={id:it.id,name:it.name,bg:it.bg,fmt:it.fmt,wob:it.wob,at:it.at,strokes:it.strokes};hist=[];redo=[];
+    poly=null;tmp=null;polyUI();const pb=it.paint;doc={id:it.id,name:it.name,bg:it.bg,fmt:it.fmt,wob:it.wob,at:it.at,strokes:it.strokes,sticker:it.sticker};hist=[];redo=[];
     sizePaint(false);paintRestore(null);paintRef=null;
     if(pb){try{const bm=await createImageBitmap(pb);pctx.drawImage(bm,0,0,paint.width,paint.height);hasPaint=true;paintRef=paintCopy()}catch(err){}}
     warpDirty();savePaintDraft();saveDraft();ui();resize();$('#shGal').classList.remove('open')}
@@ -661,12 +703,157 @@ const b2u=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f
 const u2b=u=>{const [h,d]=u.split(','),bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/png'})};
 $('#bExp').onclick=async()=>{await loadAll();if(!items.length){toast('No hay dibujos que exportar');return}
   const out=[];for(const it of items){const p=pack(it);if(it.paint)p.paint=await b2u(it.paint);out.push(p)}
-  saveFile(new Blob([JSON.stringify({app:'ugo',v:2,items:out})],{type:'application/json'}),'ugo-copia-'+new Date().toLocaleDateString('sv')+'.json')};
+  saveFile(new Blob([JSON.stringify({app:'handydraw',v:2,items:out})],{type:'application/json'}),'handydraw-copia-'+new Date().toLocaleDateString('sv')+'.json')};
 $('#bImp').onclick=()=>$('#fImp').click();
 $('#fImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.items;let n=0;
     for(const o of list||[]){if(o&&o.id&&o.strokes){const rec=pack(unpack(o));rec.paint=typeof o.paint==='string'&&o.paint.startsWith('data:image/')?u2b(o.paint):null;await tx('d','readwrite',st=>st.put(rec));n++}}
-    toast(n+' dibujos importados');showGal()}catch(err){toast('Ese archivo no es una copia de Ugo')}};
+    toast(n+' dibujos importados');showGal()}catch(err){toast('Ese archivo no es una copia de HandyDraw')}};
+
+// ---------- cloud (Firebase): stickers shared with Flama Cut ----------
+const FBV='10.12.2',CKEY='flama.cloud';
+const parseCfg=t=>{const o={};for(const m of String(t).matchAll(/(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId)["']?\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];return o.apiKey&&o.projectId?o:null};
+const loadJs=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('sin conexión'));document.head.appendChild(s)});
+let fb=null,fbUser=null,fbReady=null;
+function cloud(){
+  if(fbReady)return fbReady;const cfg=LS.get(CKEY,null);if(!cfg)return Promise.resolve(null);
+  fbReady=(async()=>{for(const m of ['app','auth','firestore'])await loadJs(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`);
+    const app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg);
+    fb={auth:firebase.auth(),db:firebase.firestore()};
+    await new Promise(r=>{const off=fb.auth.onAuthStateChanged(u=>{fbUser=u;cloudUI();r()})});return fb})().catch(e=>{fbReady=null;throw e});
+  return fbReady;
+}
+function cloudUI(){
+  const b=$('#cloudBox');if(!b)return;const cfg=LS.get(CKEY,null);
+  if(fbUser)b.innerHTML=`<p class="hint" style="text-align:left">Conectado como <b>${esc(fbUser.email||'')}</b>. En la galería, pulsa «Pegatina» en un dibujo para mandarlo a Flama Cut. Se actualiza cada vez que lo guardas.</p><div class="btns" style="justify-content:flex-start"><button class="pill" id="cOut" style="border:2px solid var(--line)">Salir</button><button class="pill" id="cReset" style="border:2px solid var(--line)">Cambiar proyecto</button></div>`;
+  else b.innerHTML=(cfg?`<p class="hint" style="text-align:left;margin:0 0 8px">Proyecto: <b>${esc(cfg.projectId)}</b> · <button class="tl" id="cReset">cambiar</button></p>`:`<textarea class="fld" id="cCfg" placeholder="Pega aquí la configuración web de Firebase (firebaseConfig)"></textarea>`)
+    +`<input class="fld" id="cMail" type="email" autocomplete="username" placeholder="Email"><input class="fld" id="cPass" type="password" autocomplete="current-password" placeholder="Contraseña"><div class="btns" style="justify-content:flex-start"><button class="pill main" id="cIn">Entrar</button></div>`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('#cIn,#cOut,#cReset');if(!t)return;
+  if(t.id==='cOut'){try{const c=await cloud();await c.auth.signOut()}catch(err){}fbUser=null;cloudUI();return}
+  if(t.id==='cReset'){try{const c=await cloud();await c.auth.signOut()}catch(err){}try{localStorage.removeItem(CKEY)}catch(err){}location.reload();return}
+  if(t.id==='cIn'){
+    if($('#cCfg')){const cfg=parseCfg($('#cCfg').value);if(!cfg){toast('No encuentro apiKey y projectId en lo que has pegado');return}LS.set(CKEY,cfg)}
+    try{t.textContent='Entrando…';const c=await cloud();await c.auth.signInWithEmailAndPassword($('#cMail').value.trim(),$('#cPass').value);toast('Conectado')}
+    catch(err){t.textContent='Entrar';toast(/password|credential|user/i.test(err.code||err.message)?'Email o contraseña incorrectos':'No se pudo conectar: '+(err.code||err.message))}
+  }
+});
+$('#bOpt').addEventListener('click',()=>{cloudUI();cloud().catch(()=>{})});
+if(LS.get(CKEY,null))setTimeout(()=>cloud().catch(()=>{}),1500);
+const scaledPng=async(blob,W,H)=>{const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(bm,0,0,W,H);return c.toDataURL('image/png')};
+async function pushSticker(rec){
+  const c=await cloud();if(!c||!fbUser)throw new Error('Sin conexión a la nube');
+  const [W,H]=FMTS[rec.fmt]||FMTS['3:4'];let paint=null;
+  if(rec.paint){paint=await b2u(rec.paint);if(paint.length>700000)paint=await scaledPng(rec.paint,W,H);if(paint.length>900000)throw new Error('La capa de color es demasiado grande')}
+  const u=unpack(rec),bm=rec.paint?await createImageBitmap(rec.paint):null;
+  await c.db.collection('stickers').doc(rec.id).set({name:rec.name,fmt:rec.fmt,strokes:rec.strokes,paint,thumb:thumb(u,bm),updatedAt:Date.now()});
+}
+async function toggleSticker(id,btn){
+  const c=await cloud().catch(()=>null);
+  if(!c||!fbUser){toast('Conecta primero la nube en Opciones');return}
+  const rec=await tx('d','readonly',st=>st.get(id));if(!rec)return;
+  rec.sticker=!rec.sticker;btn.classList.toggle('on',rec.sticker);btn.setAttribute('aria-pressed',rec.sticker);
+  try{
+    if(rec.sticker){toast('Subiendo a Flama Cut…');await pushSticker(rec);toast('Ya está en Flama Cut')}
+    else{await c.db.collection('stickers').doc(id).delete();toast('Quitado de Flama Cut')}
+    await tx('d','readwrite',st=>st.put(rec));if(doc.id===id){doc.sticker=rec.sticker;saveDraft()}
+  }catch(err){rec.sticker=!rec.sticker;btn.classList.toggle('on',rec.sticker);toast('No se pudo: '+(err.code||err.message))}
+}
+
+// ---------- sticker sheet (A4 PNG, 300 dpi, for Silhouette Studio) ----------
+const PXMM=300/25.4,A4=[210,297];
+let stk2={src:[],qty:{},w:50,b:3,g:3,m:20,j:5,cache:new Map(),pages:[]};
+Object.assign(stk2,LS.get('ugo.stk',{}),{src:[],cache:new Map(),pages:[],qty:{}});
+const saveStk=()=>LS.set('ugo.stk',{w:stk2.w,b:stk2.b,g:stk2.g,m:stk2.m,j:stk2.j});
+function dt(D,W,H){const S2=Math.SQRT2;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let v=D[i];if(!v)continue;
+    if(x>0)v=Math.min(v,D[i-1]+1);if(y>0){v=Math.min(v,D[i-W]+1);if(x>0)v=Math.min(v,D[i-W-1]+S2);if(x<W-1)v=Math.min(v,D[i-W+1]+S2)}D[i]=v}
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;let v=D[i];if(!v)continue;
+    if(x<W-1)v=Math.min(v,D[i+1]+1);if(y<H-1){v=Math.min(v,D[i+W]+1);if(x<W-1)v=Math.min(v,D[i+W+1]+S2);if(x>0)v=Math.min(v,D[i+W-1]+S2)}D[i]=v}}
+function contentBox(d,bm){
+  const [W,H]=FMTS[d.fmt]||FMTS['3:4'];let a=1e9,b=1e9,c=-1e9,e=-1e9;
+  for(const s of d.strokes)for(let i=0;i<s.p.length;i+=2){const r=s.w/2+1;a=Math.min(a,s.p[i]-r);b=Math.min(b,s.p[i+1]-r);c=Math.max(c,s.p[i]+r);e=Math.max(e,s.p[i+1]+r)}
+  if(bm){const k=1,t=document.createElement('canvas');t.width=Math.ceil(W/k);t.height=Math.ceil(H/k);const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,t.width,t.height);
+    const dd=x.getImageData(0,0,t.width,t.height).data;for(let y=0;y<t.height;y++)for(let q=0;q<t.width;q++)if(dd[(y*t.width+q)*4+3]>8){a=Math.min(a,q*k);b=Math.min(b,y*k);c=Math.max(c,q*k+k);e=Math.max(e,y*k+k)}}
+  a=Math.max(0,a);b=Math.max(0,b);c=Math.min(W,c);e=Math.min(H,e);
+  return c>a&&e>b?[a,b,c,e]:null;
+}
+// renders one sticker: the drawing at rest plus an opaque white border that follows its silhouette
+function renderSticker(it,wmm,bmm,jmm){
+  const key=it.key+'|'+wmm+'|'+bmm+'|'+jmm;if(stk2.cache.has(key))return stk2.cache.get(key);
+  const bb=it.box,[LW,LH]=FMTS[it.d.fmt]||FMTS['3:4'],cw=bb[2]-bb[0],ch=bb[3]-bb[1],s=wmm*PXMM/cw,bp=bmm*PXMM,jp=jmm*PXMM,pad=Math.ceil(bp+jp)+4;
+  const W=Math.ceil(cw*s)+pad*2,H=Math.ceil(ch*s)+pad*2,art=document.createElement('canvas');art.width=W;art.height=H;
+  const ax=art.getContext('2d',{willReadFrequently:true});ax.setTransform(s,0,0,s,pad-bb[0]*s,pad-bb[1]*s);
+  if(it.bm)ax.drawImage(it.bm,0,0,LW,LH);drawStrokes(ax,it.d.strokes,0,0);
+  // border = everything within bp of the drawing; then a closing of radius jp joins loose pieces into one sticker
+  const ad=ax.getImageData(0,0,W,H).data,N=W*H,D=new Float32Array(N),INF=1e9;
+  for(let i=0;i<N;i++)D[i]=ad[i*4+3]>40?0:INF;dt(D,W,H);
+  const E=new Float32Array(N);for(let i=0;i<N;i++)E[i]=D[i]<=bp+jp?INF:0;if(jp>0)dt(E,W,H);
+  const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),im=ox.createImageData(W,H),od=im.data;
+  for(let i=0;i<N;i++){const al=jp>0?Math.max(Math.min(1,bp-D[i]+.5),Math.min(1,E[i]-jp+.5),0):Math.max(0,Math.min(1,bp-D[i]+.5));if(al>0){od[i*4]=od[i*4+1]=od[i*4+2]=255;od[i*4+3]=R(al*255)}}
+  ox.putImageData(im,0,0);ox.drawImage(art,0,0);
+  const r={c:out,w:W/PXMM,h:H/PXMM};stk2.cache.set(key,r);return r;
+}
+function layout(){
+  const list=[];for(const it of stk2.src){const n=stk2.qty[it.key]||0;if(!n)continue;const st=renderSticker(it,stk2.w,stk2.b,stk2.j);for(let i=0;i<n;i++)list.push(st)}
+  list.sort((a,b)=>b.h-a.h);
+  const m=stk2.m,g=stk2.g,aw=A4[0]-m*2,ah=A4[1]-m*2,pages=[];let pg=[],x=0,y=0,rowH=0,skipped=0;
+  for(const st of list){
+    if(st.w>aw||st.h>ah){skipped++;continue}
+    if(x>0&&x+st.w>aw){x=0;y+=rowH+g;rowH=0}
+    if(y+st.h>ah){pages.push(pg);pg=[];x=0;y=0;rowH=0}
+    pg.push({st,x:m+x,y:m+y});x+=st.w+g;rowH=Math.max(rowH,st.h);
+  }
+  if(pg.length)pages.push(pg);stk2.pages=pages;return skipped;
+}
+function drawPage(pg,k){
+  const c=document.createElement('canvas');c.width=R(A4[0]*PXMM*k);c.height=R(A4[1]*PXMM*k);const x=c.getContext('2d');x.scale(PXMM*k,PXMM*k);
+  for(const p of pg)x.drawImage(p.st.c,p.x,p.y,p.st.w,p.st.h);return c;
+}
+function preview(){
+  const box=$('#stkPages');box.innerHTML='';
+  const skipped=layout(),n=stk2.pages.reduce((t,p)=>t+p.length,0);
+  for(const pg of stk2.pages){const cc=drawPage(pg,.12),v=document.createElement('canvas');v.width=cc.width;v.height=cc.height;const x=v.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,v.width,v.height);const k=v.width/A4[0];
+    x.fillStyle='rgba(0,0,0,.08)';x.fillRect(0,0,v.width,stk2.m*k);x.fillRect(0,v.height-stk2.m*k,v.width,stk2.m*k);x.fillRect(0,0,stk2.m*k,v.height);x.fillRect(v.width-stk2.m*k,0,stk2.m*k,v.height);
+    x.fillStyle='#111';x.fillRect(10*k,10*k,5*k,5*k);x.fillRect(v.width-30*k,10*k,20*k,.8*k+1);x.fillRect(v.width-10*k-1,10*k,.8*k+1,20*k);x.fillRect(10*k,v.height-10*k-1,20*k,.8*k+1);x.fillRect(10*k,v.height-30*k,.8*k+1,20*k);
+    x.drawImage(cc,0,0);box.appendChild(v)}
+  if(!stk2.pages.length)box.innerHTML='<p class="empty">Elige cuántas pegatinas quieres de cada dibujo.</p>';
+  $('#stkInfo').textContent=n?`${n} pegatinas · ${stk2.pages.length} ${stk2.pages.length===1?'hoja':'hojas'}`+(skipped?` · ${skipped} no caben a este tamaño`:''):'';
+}
+let pvT;const pv=()=>{clearTimeout(pvT);pvT=setTimeout(preview,250)};
+function stkUI(){
+  $('#sW').value=stk2.w;$('#sWV').textContent=stk2.w+' mm';$('#sB').value=stk2.b;$('#sBV').textContent=stk2.b+' mm';
+  $('#sJ').value=stk2.j;$('#sJV').textContent=stk2.j?stk2.j+' mm':'no';$('#sG').value=stk2.g;$('#sGV').textContent=stk2.g+' mm';$('#sM').value=stk2.m;$('#sMV').textContent=stk2.m+' mm';
+  $('#stkList').innerHTML=stk2.src.map(it=>`<div class="sk"><img src="${it.th}" alt=""><span class="n">${esc(it.name)}</span><span class="qty"><button data-q="${esc(it.key)}" data-d="-1" aria-label="Menos">−</button><b>${stk2.qty[it.key]||0}</b><button data-q="${esc(it.key)}" data-d="1" aria-label="Más">+</button></span></div>`).join('')||'<p class="empty">No hay dibujos con contenido.</p>';
+}
+$('#stkList').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q;stk2.qty[k]=Math.max(0,Math.min(60,(stk2.qty[k]||0)+ +b.dataset.d));stkUI();pv()});
+for(const [id,key] of [['#sJ','j'],['#sW','w'],['#sB','b'],['#sG','g'],['#sM','m']])$(id).oninput=e=>{stk2[key]=+e.target.value;saveStk();stkUI();pv()};
+$('#bStk').onclick=async()=>{
+  finishPoly();await loadAll();stk2.src=[];stk2.cache.clear();
+  const add=(key,name,d,bm)=>{const box=contentBox(d,bm);if(box)stk2.src.push({key,name,d,bm,box,th:thumb(d,bm)})};
+  if(doc.strokes.length||hasPaint){let bm=null;if(hasPaint)try{bm=await createImageBitmap(paint)}catch(e){}add('_cur','Dibujo actual',JSON.parse(JSON.stringify(doc)),bm)}
+  for(const it of items){if(it.id===doc.id)continue;let bm=null;if(it.paint)try{bm=await createImageBitmap(it.paint)}catch(e){}add(it.id,it.name,it,bm)}
+  if(stk2.src.length&&!Object.values(stk2.qty).some(Boolean))stk2.qty[stk2.src[0].key]=1;
+  $('#shGal').classList.remove('open');open('#shStk');stkUI();preview();
+};
+// PNG with a 300 dpi pHYs chunk so Studio opens it at A4 size
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(const v of b)c=CRC[(c^v)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function withDpi(blob){
+  const a=new Uint8Array(await blob.arrayBuffer()),ppm=R(300/0.0254),ch=new Uint8Array(21),dv=new DataView(ch.buffer);
+  dv.setUint32(0,9);ch.set([112,72,89,115],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;dv.setUint32(17,crc32(ch.subarray(4,17)));
+  const out=new Uint8Array(a.length+21);out.set(a.subarray(0,33));out.set(ch,33);out.set(a.subarray(33),54);return new Blob([out],{type:'image/png'});
+}
+async function stkFiles(){
+  layout();const files=[];
+  for(let i=0;i<stk2.pages.length;i++){const c=drawPage(stk2.pages[i],1);const b=await new Promise(r=>c.toBlob(r,'image/png'));files.push(new File([await withDpi(b)],`handydraw-pegatinas-A4-${i+1}.png`,{type:'image/png'}))}
+  return files;
+}
+$('#bStkExp').onclick=async()=>{if(!stk2.pages.length){toast('Añade alguna pegatina');return}toast('Generando…');const fs=await stkFiles();for(const f of fs){saveFile(f,f.name);await new Promise(r=>setTimeout(r,400))}};
+$('#bStkShare').onclick=async()=>{if(!stk2.pages.length){toast('Añade alguna pegatina');return}const fs=await stkFiles();
+  if(navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs})}catch(e){}}else{for(const f of fs)saveFile(f,f.name)}};
 
 // ---------- GIF ----------
 function lzw(ix,min){
@@ -712,7 +899,7 @@ async function makeGif(bar){
   wr(0x3B);return new Blob([new Uint8Array(B)],{type:'image/gif'});
 }
 let gifBlob=null,gifUrl=null;
-const gifName=()=>((doc.name||'ugo').normalize('NFD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'ugo')+'.gif';
+const gifName=()=>((doc.name||'handydraw').normalize('NFD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'handydraw')+'.gif';
 $('#bGif').onclick=async()=>{finishPoly();if(colorMode)setColorMode(false);
   if(!doc.strokes.length&&!hasPaint){toast('Dibuja algo primero');return}
   open('#shGif');$('#gifBusy').hidden=false;$('#gifDone').hidden=true;$('#gifBar').style.width='0';
