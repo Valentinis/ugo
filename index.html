@@ -727,12 +727,20 @@ function cloudUI(){
   const b=$('#cloudBox');if(!b)return;const cfg=LS.get(CKEY,null);
   if(fbUser)b.innerHTML=`<p class="hint" style="text-align:left">Conectado como <b>${esc(fbUser.email||'')}</b>. En la galería, pulsa «Pegatina» en un dibujo para mandarlo a Flama Cut. Se actualiza cada vez que lo guardas.</p><div class="btns" style="justify-content:flex-start"><button class="pill" id="cOut" style="border:2px solid var(--line)">Salir</button><button class="pill" id="cReset" style="border:2px solid var(--line)">Cambiar proyecto</button></div>`;
   else b.innerHTML=(cfg?`<p class="hint" style="text-align:left;margin:0 0 8px">Proyecto: <b>${esc(cfg.projectId)}</b> · <button class="tl" id="cReset">cambiar</button></p>`:`<textarea class="fld" id="cCfg" placeholder="Pega aquí la configuración web de Firebase (firebaseConfig)"></textarea>`)
-    +`<input class="fld" id="cMail" type="email" autocomplete="username" placeholder="Email"><input class="fld" id="cPass" type="password" autocomplete="current-password" placeholder="Contraseña"><div class="btns" style="justify-content:flex-start"><button class="pill main" id="cIn">Entrar</button></div>`;
+    +`<div class="btns" style="justify-content:flex-start;margin-bottom:8px"><button class="pill main" id="cG">Entrar con Google</button></div>
+    <details><summary class="hint" style="text-align:left;cursor:pointer">Entrar con email y contraseña</summary><input class="fld" id="cMail" type="email" autocomplete="username" placeholder="Email" style="margin-top:8px"><input class="fld" id="cPass" type="password" autocomplete="current-password" placeholder="Contraseña"><div class="btns" style="justify-content:flex-start"><button class="pill" id="cIn" style="border:2px solid var(--line)">Entrar</button></div></details>`;
 }
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('#cIn,#cOut,#cReset');if(!t)return;
+  const t=e.target.closest('#cIn,#cOut,#cReset,#cG');if(!t)return;
   if(t.id==='cOut'){try{const c=await cloud();await c.auth.signOut()}catch(err){}fbUser=null;cloudUI();return}
   if(t.id==='cReset'){try{const c=await cloud();await c.auth.signOut()}catch(err){}try{localStorage.removeItem(CKEY)}catch(err){}location.reload();return}
+  if(t.id==='cG'){
+    if($('#cCfg')){const cfg=parseCfg($('#cCfg').value);if(!cfg){toast('No encuentro apiKey y projectId en lo que has pegado');return}LS.set(CKEY,cfg)}
+    let c;try{t.textContent='Abriendo Google…';c=await cloud();const pv=new firebase.auth.GoogleAuthProvider();
+      try{await c.auth.signInWithPopup(pv);toast('Conectado')}
+      catch(err){if(/popup|environment|cancelled-popup/i.test(err.code||'')&&!/closed-by-user/.test(err.code||''))await c.auth.signInWithRedirect(pv);else throw err}}
+    catch(err){t.textContent='Entrar con Google';toast('No se pudo entrar: '+(err.code||err.message))}
+    return}
   if(t.id==='cIn'){
     if($('#cCfg')){const cfg=parseCfg($('#cCfg').value);if(!cfg){toast('No encuentro apiKey y projectId en lo que has pegado');return}LS.set(CKEY,cfg)}
     try{t.textContent='Entrando…';const c=await cloud();await c.auth.signInWithEmailAndPassword($('#cMail').value.trim(),$('#cPass').value);toast('Conectado')}
