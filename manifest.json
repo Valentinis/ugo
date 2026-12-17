@@ -1,6 +1,6 @@
 {
-  "name": "Ugo",
-  "short_name": "Ugo",
+  "name": "HandyDraw",
+  "short_name": "HandyDraw",
   "description": "Dibujos con líneas que tiemblan, exportables a GIF.",
   "start_url": "./",
   "scope": "./",
