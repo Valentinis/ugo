@@ -137,6 +137,8 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 8px ca
 .it{position:relative;border-radius:14px;overflow:hidden;background:var(--line)}
 .it img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 .it .n{font-size:13px;font-weight:700;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .dup{position:absolute;top:4px;left:4px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
+.it .dup svg{width:16px;height:16px}
 .it .fc{position:absolute;top:4px;left:4px;height:32px;padding:0 10px;border-radius:16px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px}
 .it .fc.on{background:var(--acc)}
 .it .fc svg{width:15px;height:15px}
@@ -183,7 +185,7 @@ textarea.fld{min-height:110px;font:13px ui-monospace,monospace}
   <label class="chk"><input type="checkbox" id="gTr"> Fondo transparente</label>
   <label class="chk"><input type="checkbox" id="gRp"> Mostrar el dibujo trazándose</label>
   <h3>Color</h3>
-  <div class="btns" style="justify-content:flex-start"><button class="pill" id="bClrP">Quitar todo el color</button></div>
+  <div class="btns" style="justify-content:flex-start"><button class="pill main" id="bSwap">Cambiar colores del dibujo</button><button class="pill" id="bClrP">Quitar todo el color</button></div>
   <h3>Nube para Flama Cut</h3>
   <div id="cloudBox"></div>
 </div></div>
@@ -225,6 +227,14 @@ textarea.fld{min-height:110px;font:13px ui-monospace,monospace}
     <li>Trazar, Seleccionar área de trazado sobre la hoja, quita el filtro de paso alto y elige "Trazar borde exterior".</li>
     <li>Imprime y corta. Las pegatinas quedan dentro del margen, fuera de la zona rayada de las marcas.</li>
   </ol>
+</div></div>
+
+<div class="sheet" id="shSwap"><div class="card">
+  <h2>Cambiar colores <button class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <p class="hint" style="text-align:left;margin:0">Toca un color y elige otro: se cambia en todo el dibujo. Deshacer lo devuelve.</p>
+  <h3>Líneas</h3><div class="pal" id="swL"></div>
+  <h3>Pintura</h3><div class="pal" id="swP"></div>
+  <h3>Fondo</h3><div class="pal" id="swB"></div>
 </div></div>
 
 <div class="sheet" id="shCol"><div class="card">
@@ -588,18 +598,49 @@ const PALETTE=['#ffffff','#ebebeb','#cfcfcf','#a8a8a8','#7d7d7d','#555555','#2e2
   ...[0,15,30,45,58,80,110,150,175,195,215,240,265,290,315,340].flatMap(hh=>[88,74,58,44,30].map(l=>hsl(hh,l>80?80:88,l)))];
 function rgb(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
 let editC=false;
-function curCol(){return colTarget==='paint'?pcolor:color}
-function setCol(c){c=c.toLowerCase();if(colTarget==='paint')pcolor=c;else color=c;savePrefs();colUI();ui()}
+function curCol(){return colTarget==='paint'?pcolor:colTarget==='swap'?swapFrom.c:color}
+function setCol(c){c=c.toLowerCase();if(colTarget==='swap'){doSwap(c);return}if(colTarget==='paint')pcolor=c;else color=c;savePrefs();colUI();ui()}
 function colUI(){
   const c=curCol();$('#nowSw').style.background=c;$('#nowHex').textContent=c.toUpperCase();$('#pick').value=c;
-  $('#colTitle').textContent=colTarget==='paint'?'Color de pintura':'Color de línea';
+  $('#colTitle').textContent=colTarget==='paint'?'Color de pintura':colTarget==='swap'?'Cambiar este color por…':'Color de línea';$('#bAddC').hidden=colTarget==='swap';
   $('#mine').classList.toggle('edit',editC);$('#bEditC').textContent=editC?'Hecho':'Editar';$('#bEditC').hidden=!myColors.length;
   $('#mine').innerHTML=myColors.length?myColors.map(x=>`<button data-pc="${x}" style="background:${x}" class="${x===c?'on':''}" aria-label="${x}"></button>`).join(''):'<p class="hint" style="grid-column:1/-1;text-align:left;margin:0">Guarda aquí los colores que crees.</p>';
   $('#pal').innerHTML=PALETTE.map(x=>`<button data-pc="${x}" style="background:${x}" class="${x===c?'on':''}" aria-label="${x}"></button>`).join('');
 }
 function openCol(t){colTarget=t;editC=false;colUI();open('#shCol')}
 $('#bPC').onclick=()=>openCol('paint');
-$('#pick').oninput=e=>setCol(e.target.value);
+$('#pick').oninput=e=>{if(colTarget!=='swap')setCol(e.target.value)};
+$('#pick').onchange=e=>{if(colTarget==='swap')setCol(e.target.value)};
+// ---------- cambiar colores del dibujo ----------
+let swapFrom={k:'line',c:'#000000'};
+const hex=(r,g,b)=>'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+function paintColors(){
+  if(!hasPaint)return[];
+  const d=pctx.getImageData(0,0,paint.width,paint.height).data,m=new Map();let tot=0;
+  for(let i=0;i<d.length;i+=8){if(d[i+3]<40)continue;const k=(d[i]>>2)<<12|(d[i+1]>>2)<<6|(d[i+2]>>2);m.set(k,(m.get(k)||0)+1);tot++}
+  const out=[];for(const [k,n] of [...m].sort((a,b)=>b[1]-a[1])){if(n<tot*.004||out.length>=16)break;const c=hex((k>>12&63)<<2,(k>>6&63)<<2,(k&63)<<2);
+    if(!out.some(o=>{const a=rgb(o),b=rgb(c);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<28}))out.push(c)}
+  return out;
+}
+function swapUI(){
+  const lines=[...new Set(doc.strokes.map(s=>s.c.toLowerCase()))],pc=paintColors();
+  const sw=(k,list)=>list.length?list.map(c=>`<button data-sw="${k}" data-c0="${c}" style="background:${c}" aria-label="${c}"></button>`).join(''):'<p class="hint" style="grid-column:1/-1;text-align:left;margin:0">Nada todavía.</p>';
+  $('#swL').innerHTML=sw('line',lines);$('#swP').innerHTML=sw('paint',pc);$('#swB').innerHTML=sw('bg',[doc.bg]);
+}
+$('#bSwap').onclick=()=>{finishPoly();$('#shOpt').classList.remove('open');swapUI();open('#shSwap')};
+$('#shSwap').addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(!b)return;swapFrom={k:b.dataset.sw,c:b.dataset.c0};$('#shSwap').classList.remove('open');openCol('swap')});
+function doSwap(to){
+  const {k,c}=swapFrom;if(to===c){$('#shCol').classList.remove('open');open('#shSwap');return}
+  if(k==='bg'){doc.bg=to}
+  else if(k==='line'){push();for(const s of doc.strokes)if(s.c.toLowerCase()===c)s.c=to}
+  else{
+    push();const [r0,g0,b0]=rgb(c),[r1,g1,b1]=rgb(to),im=pctx.getImageData(0,0,paint.width,paint.height),d=im.data;
+    for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;if(Math.hypot(d[i]-r0,d[i+1]-g0,d[i+2]-b0)<=30){d[i]=r1;d[i+1]=g1;d[i+2]=b1}}
+    pctx.putImageData(im,0,0);afterPaint();
+  }
+  saveDraft();warpDirty();ui();render();toast('Color cambiado');
+  $('#shCol').classList.remove('open');swapUI();open('#shSwap');
+}
 $('#bAddC').onclick=()=>{const c=curCol();if(!myColors.includes(c)){myColors.unshift(c);myColors=myColors.slice(0,32);savePrefs()}colUI()};
 $('#bEditC').onclick=()=>{editC=!editC;colUI()};
 $('#shCol').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b)return;
@@ -684,11 +725,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function showGal(){
   open('#shGal');$('#gal').innerHTML='<p class="empty">Cargando…</p>';await loadAll();
   const bms=await Promise.all(items.map(d=>d.paint?createImageBitmap(d.paint).catch(()=>null):null));
-  $('#gal').innerHTML=items.length?items.map((d,i)=>`<div class="it"><button data-open="${esc(d.id)}" style="display:block;width:100%;text-align:left"><img src="${thumb(d,bms[i])}" alt=""><div class="n">${esc(d.name)}</div></button><button class="del" data-del="${esc(d.id)}" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join(''):'<p class="empty">Aún no has guardado ningún dibujo.</p>';
+  $('#gal').innerHTML=items.length?items.map((d,i)=>`<div class="it"><button class="dup" data-dup="${esc(d.id)}" aria-label="Duplicar"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button data-open="${esc(d.id)}" style="display:block;width:100%;text-align:left"><img src="${thumb(d,bms[i])}" alt=""><div class="n">${esc(d.name)}</div></button><button class="del" data-del="${esc(d.id)}" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join(''):'<p class="empty">Aún no has guardado ningún dibujo.</p>';
 }
 $('#bGal').onclick=showGal;
 $('#gal').addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  const du=e.target.closest('[data-dup]');
+  if(du){const rec=await tx('d','readonly',st=>st.get(du.dataset.dup));if(!rec)return;
+    const copy=Object.assign({},rec,{id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:(rec.name||'Dibujo')+' (copia)',at:Date.now()});
+    try{await tx('d','readwrite',st=>st.put(copy));toast('Duplicado');if(fbUser){pushSticker(copy).then(()=>markSynced(copy)).catch(()=>{})}}catch(err){toast('No se pudo duplicar')}
+    showGal();return}
   if(d){if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='¿Borrar?';return}const id=d.dataset.del;await remove(id);unsync(id);showGal();return}
   if(o){const it=items.find(x=>x.id===o.dataset.open);if(!it)return;
     poly=null;tmp=null;polyUI();const pb=it.paint;doc={id:it.id,name:it.name,bg:it.bg,fmt:it.fmt,wob:it.wob,at:it.at,strokes:it.strokes,sticker:it.sticker};hist=[];redo=[];
