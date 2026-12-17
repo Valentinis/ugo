@@ -673,8 +673,8 @@ const toBlob=()=>new Promise(r=>paint.toBlob(r,'image/png'));
 $('#bSave').onclick=async()=>{finishPoly();
   if(!doc.strokes.length&&!hasPaint){toast('Dibuja algo primero');return}
   if(!doc.id){doc.id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const n=new Date();doc.name='Dibujo '+n.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+n.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
-  doc.at=Date.now();let rec;try{rec=pack(doc);rec.paint=hasPaint?await toBlob():null;await tx('d','readwrite',st=>st.put(rec));saveDraft();toast(doc.sticker?'Guardado. Subiendo a Flama Cut…':'Guardado')}catch(e){toast('No se pudo guardar');return}
-  if(doc.sticker){try{await pushSticker(rec);toast('Guardado y actualizado en Flama Cut')}catch(e){toast('Guardado, pero no se pudo subir a Flama Cut')}}
+  doc.at=Date.now();let rec;try{rec=pack(doc);rec.paint=hasPaint?await toBlob():null;await tx('d','readwrite',st=>st.put(rec));saveDraft();toast('Guardado')}catch(e){toast('No se pudo guardar');return}
+  if(fbUser){try{await pushSticker(rec);markSynced(rec);toast('Guardado y en Flama Cut')}catch(e){toast('Guardado. Se subirá a Flama Cut cuando haya conexión')}}
 };
 function thumb(d,bm){
   const [W,H]=FMTS[d.fmt]||FMTS['3:4'],s=200/Math.max(W,H),c=document.createElement('canvas');c.width=R(W*s);c.height=R(H*s);
@@ -684,14 +684,12 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function showGal(){
   open('#shGal');$('#gal').innerHTML='<p class="empty">Cargando…</p>';await loadAll();
   const bms=await Promise.all(items.map(d=>d.paint?createImageBitmap(d.paint).catch(()=>null):null));
-  $('#gal').innerHTML=items.length?items.map((d,i)=>`<div class="it"><button class="fc${d.sticker?' on':''}" data-fc="${esc(d.id)}" aria-pressed="${d.sticker}" aria-label="Pegatina para Flama Cut"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Pegatina</button><button data-open="${esc(d.id)}" style="display:block;width:100%;text-align:left"><img src="${thumb(d,bms[i])}" alt=""><div class="n">${esc(d.name)}</div></button><button class="del" data-del="${esc(d.id)}" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join(''):'<p class="empty">Aún no has guardado ningún dibujo.</p>';
+  $('#gal').innerHTML=items.length?items.map((d,i)=>`<div class="it"><button data-open="${esc(d.id)}" style="display:block;width:100%;text-align:left"><img src="${thumb(d,bms[i])}" alt=""><div class="n">${esc(d.name)}</div></button><button class="del" data-del="${esc(d.id)}" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join(''):'<p class="empty">Aún no has guardado ningún dibujo.</p>';
 }
 $('#bGal').onclick=showGal;
 $('#gal').addEventListener('click',async e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
-  const fcb=e.target.closest('[data-fc]');
-  if(fcb){toggleSticker(fcb.dataset.fc,fcb);return}
-  if(d){if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='¿Borrar?';return}await remove(d.dataset.del);showGal();return}
+  if(d){if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='¿Borrar?';return}const id=d.dataset.del;await remove(id);unsync(id);showGal();return}
   if(o){const it=items.find(x=>x.id===o.dataset.open);if(!it)return;
     poly=null;tmp=null;polyUI();const pb=it.paint;doc={id:it.id,name:it.name,bg:it.bg,fmt:it.fmt,wob:it.wob,at:it.at,strokes:it.strokes,sticker:it.sticker};hist=[];redo=[];
     sizePaint(false);paintRestore(null);paintRef=null;
@@ -720,12 +718,12 @@ function cloud(){
   fbReady=(async()=>{for(const m of ['app','auth','firestore'])await loadJs(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`);
     const app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg);
     fb={auth:firebase.auth(),db:firebase.firestore()};
-    await new Promise(r=>{const off=fb.auth.onAuthStateChanged(u=>{fbUser=u;cloudUI();r()})});return fb})().catch(e=>{fbReady=null;throw e});
+    await new Promise(r=>{const off=fb.auth.onAuthStateChanged(u=>{fbUser=u;cloudUI();r();if(u)syncAll()})});return fb})().catch(e=>{fbReady=null;throw e});
   return fbReady;
 }
 function cloudUI(){
   const b=$('#cloudBox');if(!b)return;const cfg=LS.get(CKEY,null);
-  if(fbUser)b.innerHTML=`<p class="hint" style="text-align:left">Conectado como <b>${esc(fbUser.email||'')}</b>. En la galería, pulsa «Pegatina» en un dibujo para mandarlo a Flama Cut. Se actualiza cada vez que lo guardas.</p><div class="btns" style="justify-content:flex-start"><button class="pill" id="cOut" style="border:2px solid var(--line)">Salir</button><button class="pill" id="cReset" style="border:2px solid var(--line)">Cambiar proyecto</button></div>`;
+  if(fbUser)b.innerHTML=`<p class="hint" style="text-align:left">Conectado como <b>${esc(fbUser.email||'')}</b>. Todo lo que guardas se sube solo a Flama Cut, y al borrar un dibujo de la galería también se quita de allí.</p><div class="btns" style="justify-content:flex-start"><button class="pill" id="cOut" style="border:2px solid var(--line)">Salir</button><button class="pill" id="cReset" style="border:2px solid var(--line)">Cambiar proyecto</button></div>`;
   else b.innerHTML=(cfg?`<p class="hint" style="text-align:left;margin:0 0 8px">Proyecto: <b>${esc(cfg.projectId)}</b> · <button class="tl" id="cReset">cambiar</button></p>`:`<textarea class="fld" id="cCfg" placeholder="Pega aquí la configuración web de Firebase (firebaseConfig)"></textarea>`)
     +`<div class="btns" style="justify-content:flex-start;margin-bottom:8px"><button class="pill main" id="cG">Entrar con Google</button></div>
     <details><summary class="hint" style="text-align:left;cursor:pointer">Entrar con email y contraseña</summary><input class="fld" id="cMail" type="email" autocomplete="username" placeholder="Email" style="margin-top:8px"><input class="fld" id="cPass" type="password" autocomplete="current-password" placeholder="Contraseña"><div class="btns" style="justify-content:flex-start"><button class="pill" id="cIn" style="border:2px solid var(--line)">Entrar</button></div></details>`;
@@ -757,17 +755,19 @@ async function pushSticker(rec){
   const u=unpack(rec),bm=rec.paint?await createImageBitmap(rec.paint):null;
   await c.db.collection('stickers').doc(rec.id).set({name:rec.name,fmt:rec.fmt,strokes:rec.strokes,paint,thumb:thumb(u,bm),updatedAt:Date.now()});
 }
-async function toggleSticker(id,btn){
-  const c=await cloud().catch(()=>null);
-  if(!c||!fbUser){toast('Conecta primero la nube en Opciones');return}
-  const rec=await tx('d','readonly',st=>st.get(id));if(!rec)return;
-  rec.sticker=!rec.sticker;btn.classList.toggle('on',rec.sticker);btn.setAttribute('aria-pressed',rec.sticker);
-  try{
-    if(rec.sticker){toast('Subiendo a Flama Cut…');await pushSticker(rec);toast('Ya está en Flama Cut')}
-    else{await c.db.collection('stickers').doc(id).delete();toast('Quitado de Flama Cut')}
-    await tx('d','readwrite',st=>st.put(rec));if(doc.id===id){doc.sticker=rec.sticker;saveDraft()}
-  }catch(err){rec.sticker=!rec.sticker;btn.classList.toggle('on',rec.sticker);toast('No se pudo: '+(err.code||err.message))}
+// every saved drawing goes to the cloud; a map of id -> saved time avoids re-uploading unchanged ones
+const SYN='hd.synced',synced=()=>LS.get(SYN,{});
+function markSynced(rec){const m=synced();m[rec.id]=rec.at;LS.set(SYN,m)}
+let syncing=false;
+async function syncAll(){
+  if(syncing||!fbUser)return;syncing=true;let n=0;
+  try{const recs=(await tx('d','readonly',st=>st.getAll()))||[];const m=synced();
+    for(const rec of recs){if(!rec.id||m[rec.id]===rec.at)continue;try{await pushSticker(rec);markSynced(rec);n++}catch(e){}}
+    if(n)toast(n===1?'1 dibujo subido a Flama Cut':n+' dibujos subidos a Flama Cut')}
+  catch(e){}finally{syncing=false}
 }
+async function unsync(id){const m=synced();delete m[id];LS.set(SYN,m);if(!fbUser)return;try{(await cloud()).db.collection('stickers').doc(id).delete()}catch(e){}}
+addEventListener('online',()=>syncAll());
 
 // ---------- sticker sheet (A4 PNG, 300 dpi, for Silhouette Studio) ----------
 const PXMM=300/25.4,A4=[210,297];
